@@ -1,0 +1,183 @@
+local Translations = {
+   ["Game"] = "游戏",
+    ["Anti Cheat"] = "额外的反作弊",
+    ["Search"] = "搜索",
+    ["Additional AC Bypass"] = "反作弊",
+    ["Red Light Green Light"] = "红绿灯",
+    ["God Mode"] = "上帝模式",
+    ["Teleport To End"] = "传送到终点",
+    ["Teleport Location"] = "传送帮人",
+    ["Help Random Player"] = "随机帮助人送到终点",
+    ["Troll Random Player"] = "随机把人送回起点",
+    ["Dalgona"] = "抠糖饼",
+    ["Crack God-Mode"] = "糖饼无法破碎",
+    ["Complete Shape"] = "直接完成",
+    ["Give Lighter"] = "给打火机",
+    ["Hide and Seek"] = "捉迷藏",
+    ["Infinite Stamina"] = "无限体力",
+    ["Top Of Tree"] = "树上",
+    ["Behind Tree"] = "树后",
+    ["Behind Tree"] = "右边",
+    ["Left Wall"] = "左边",
+    ["In Front"] = "前面",
+    ["Auto Kill Players"] = "自动击杀玩家",
+    ["Tug Of War"] = "拔河",
+    ["Auto Pull Rope"] = "自动拔河",
+    ["Rope Pull Interval"] = "拔河间隔",
+    ["0 seconds/3 seconds"] = "速度0/3",
+    ["Auto QTE"] = "自动QTE",
+    ["Select Mode"] = "拔河模式",
+    ["Legit"] = "完美",
+    ["Rage"] = "愤怒",
+    ["Player"] = "玩家",
+    ["Jump Rope"] = "跳绳",
+    ["Auto Balance"] = "自动平衡",
+    ["Delete Rope"] = "删除绳子",
+    ["Made"] = "交流",
+    ["Hider ESP"] = "躲藏者透视",
+    ["Seeker ESP"] = "抓捕者透视",
+    ["Exit Door ESP"] = "逃生门透视",
+    ["Key ESP"] = "钥匙透视",
+    ["Key Select"] = "按键选择",
+    ["Teleport To Key"] = "传送到钥匙",
+    ["Teleport To Exit Door"] = "传送到逃生门",
+    ["Remove Spikes"] = "移除尖刺",
+    ["Teleport To Spikes"] = "传送到尖刺",
+    ["Teleport To Spikes"] = "传送到尖刺",
+    ["Circle Key"] = "圆形钥匙",
+    ["Triangle Key"] = "三角形钥匙",
+    ["Square Key"] = "方形钥匙",
+    ["Auto Dodge"] = "自动躲避",
+    ["Activation Distance"] = "触发距离",
+    ["Input Activation Distance"] = "输入触发距离",
+    ["Spike Kill"] = "尘刺击杀",
+    ["Glass Bridge"] = "玻璃桥",
+    ["Glass Highlight"] = "玻璃桥透视",
+    ["Rebel"] = "反叛",
+    ["Enable Silent Aim"] = "启用静音瞄准",
+    ["FOV Radius"] = "FOV半径",
+    [""] = "",
+    ["ESP Settings"] = "透视设置",
+    ["Mobile"] = "手机",
+    ["PC"] = "电脑或手柄",
+    ["Autowin"] = "Autowin",
+    ["Misc"] = "杂项",
+    ["Credits & Server"] = "积分和服务器",
+    ["Changelog"] = "更新日志",
+    ["UI Settings"] = "UI设置",
+}
+
+local function translateText(text)
+    if not text or type(text) ~= "string" then return text end
+    
+    if Translations[text] then
+        return Translations[text]
+    end
+    
+    for en, cn in pairs(Translations) do
+        if text:find(en) then
+            return text:gsub(en, cn)
+        end
+    end
+    
+    return text
+end
+
+local function setupTranslationEngine()
+    local success, err = pcall(function()
+        local oldIndex = getrawmetatable(game).__newindex
+        setreadonly(getrawmetatable(game), false)
+        
+        getrawmetatable(game).__newindex = newcclosure(function(t, k, v)
+            if (t:IsA("TextLabel") or t:IsA("TextButton") or t:IsA("TextBox")) and k == "Text" then
+                v = translateText(tostring(v))
+            end
+            return oldIndex(t, k, v)
+        end)
+        
+        setreadonly(getrawmetatable(game), true)
+    end)
+    
+    if not success then
+        warn("元表劫持失败:", err)
+       
+        local translated = {}
+        local function scanAndTranslate()
+            for _, gui in ipairs(game:GetService("CoreGui"):GetDescendants()) do
+                if (gui:IsA("TextLabel") or gui:IsA("TextButton") or gui:IsA("TextBox")) and not translated[gui] then
+                    pcall(function()
+                        local text = gui.Text
+                        if text and text ~= "" then
+                            local translatedText = translateText(text)
+                            if translatedText ~= text then
+                                gui.Text = translatedText
+                                translated[gui] = true
+                            end
+                        end
+                    end)
+                end
+            end
+            
+            local player = game:GetService("Players").LocalPlayer
+            if player and player:FindFirstChild("PlayerGui") then
+                for _, gui in ipairs(player.PlayerGui:GetDescendants()) do
+                    if (gui:IsA("TextLabel") or gui:IsA("TextButton") or gui:IsA("TextBox")) and not translated[gui] then
+                        pcall(function()
+                            local text = gui.Text
+                            if text and text ~= "" then
+                                local translatedText = translateText(text)
+                                if translatedText ~= text then
+                                    gui.Text = translatedText
+                                    translated[gui] = true
+                                end
+                            end
+                        end)
+                    end
+                end
+            end
+        end
+        
+        local function setupDescendantListener(parent)
+            parent.DescendantAdded:Connect(function(descendant)
+                if descendant:IsA("TextLabel") or descendant:IsA("TextButton") or descendant:IsA("TextBox") then
+                    task.wait(0.1)
+                    pcall(function()
+                        local text = descendant.Text
+                        if text and text ~= "" then
+                            local translatedText = translateText(text)
+                            if translatedText ~= text then
+                                descendant.Text = translatedText
+                            end
+                        end
+                    end)
+                end
+            end)
+        end
+        
+        pcall(setupDescendantListener, game:GetService("CoreGui"))
+        local player = game:GetService("Players").LocalPlayer
+        if player and player:FindFirstChild("PlayerGui") then
+            pcall(setupDescendantListener, player.PlayerGui)
+        end
+        
+        while true do
+            scanAndTranslate()
+            task.wait(3)
+        end
+    end
+end
+
+task.wait(2)
+
+setupTranslationEngine()
+
+local success, err = pcall(function()
+--这下面填加载外部脚本
+loadstring(game:HttpGet("https://raw.githubusercontent.com/TexRBLX/Roblox-stuff/refs/heads/main/ink-game/testing.lua"))()
+
+
+end)
+
+if not success then
+    warn("加载失败:", err)
+end
